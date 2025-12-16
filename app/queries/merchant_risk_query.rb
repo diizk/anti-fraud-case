@@ -1,6 +1,6 @@
 class MerchantRiskQuery
   # Cache high-risk merchants for 1 hour
-  CACHE_KEY = 'high_risk_merchants'
+  CACHE_KEY = "high_risk_merchants"
   CACHE_EXPIRY = 1.hour
 
   def self.get_merchant_risk_level(merchant_id)

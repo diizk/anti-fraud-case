@@ -1,7 +1,7 @@
 class AmountThresholdLimiter
   # Load from ENV and define as constants
-  AMOUNT_THRESHOLD = ENV.fetch('AMOUNT_THRESHOLD', '2000').to_f
-  AMOUNT_WINDOW_SECONDS = ENV.fetch('AMOUNT_WINDOW_SECONDS', '600').to_i
+  AMOUNT_THRESHOLD = ENV.fetch("AMOUNT_THRESHOLD", "2000").to_f
+  AMOUNT_WINDOW_SECONDS = ENV.fetch("AMOUNT_WINDOW_SECONDS", "600").to_i
   LOCK_TIMEOUT = 2 # seconds
 
   def self.check_amount_limit(user_id, amount)

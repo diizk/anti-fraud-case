@@ -3,7 +3,7 @@ class UserProfile < ApplicationRecord
   validates :user_id, presence: true, uniqueness: true, numericality: { only_integer: true, greater_than: 0 }
 
   # Scopes
-  scope :recent_accounts, -> { where('first_transaction_at >= ?', 7.days.ago) }
+  scope :recent_accounts, -> { where("first_transaction_at >= ?", 7.days.ago) }
 
   # Instance methods
   def account_age_days

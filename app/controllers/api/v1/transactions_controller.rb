@@ -6,7 +6,7 @@ module Api
       def analyze
         # Validate required parameters
         unless valid_transaction_params?
-          return render json: ErrorResponseFormatter.format_error('Invalid payload', missing_params),
+          return render json: ErrorResponseFormatter.format_error("Invalid payload", missing_params),
                         status: :unprocessable_entity
         end
 
@@ -48,14 +48,14 @@ module Api
       end
 
       def valid_transaction_params?
-        required_fields = [:transaction_id, :merchant_id, :user_id, :card_number,
-                          :transaction_date, :transaction_amount]
+        required_fields = [ :transaction_id, :merchant_id, :user_id, :card_number,
+                          :transaction_date, :transaction_amount ]
         required_fields.all? { |field| transaction_params[field].present? }
       end
 
       def missing_params
-        required_fields = [:transaction_id, :merchant_id, :user_id, :card_number,
-                          :transaction_date, :transaction_amount]
+        required_fields = [ :transaction_id, :merchant_id, :user_id, :card_number,
+                          :transaction_date, :transaction_amount ]
         missing = required_fields.select { |field| transaction_params[field].blank? }
         missing.map { |field| "#{field} can't be blank" }
       end

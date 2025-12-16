@@ -7,7 +7,7 @@ class ErrorResponseFormatter
 
   def self.format_validation_errors(record)
     {
-      error: 'Validation failed',
+      error: "Validation failed",
       details: record.errors.full_messages
     }
   end

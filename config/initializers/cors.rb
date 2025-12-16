@@ -5,11 +5,11 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
     # In development, allow all origins
     # In production, replace with specific domains
-    origins '*'
+    origins "*"
 
-    resource '/api/*',
+    resource "/api/*",
       headers: :any,
-      methods: [:get, :post, :put, :patch, :delete, :options, :head],
-      expose: ['Content-Type', 'X-RateLimit-Limit', 'X-RateLimit-Remaining']
+      methods: [ :get, :post, :put, :patch, :delete, :options, :head ],
+      expose: [ "Content-Type", "X-RateLimit-Limit", "X-RateLimit-Remaining" ]
   end
 end

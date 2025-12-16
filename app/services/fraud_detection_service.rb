@@ -1,7 +1,7 @@
 class FraudDetectionService
   # Risk score thresholds (loaded from ENV with defaults)
-  HIGH_RISK_SCORE_THRESHOLD = ENV.fetch('HIGH_RISK_SCORE_THRESHOLD', '70').to_i
-  MANUAL_REVIEW_SCORE_THRESHOLD = ENV.fetch('MANUAL_REVIEW_SCORE_THRESHOLD', '50').to_i
+  HIGH_RISK_SCORE_THRESHOLD = ENV.fetch("HIGH_RISK_SCORE_THRESHOLD", "70").to_i
+  MANUAL_REVIEW_SCORE_THRESHOLD = ENV.fetch("MANUAL_REVIEW_SCORE_THRESHOLD", "50").to_i
 
   # Risk score weights
   RISK_WEIGHT_HIGH_RISK_MERCHANT = 40
@@ -26,21 +26,21 @@ class FraudDetectionService
     # Each check returns early if denial criteria is met
 
     # Check 1: User has chargeback history (highest priority - 80% of fraud)
-    return deny('User has chargeback history') if check_user_chargeback_history
+    return deny("User has chargeback history") if check_user_chargeback_history
 
     # Check 2: Transaction velocity exceeded
-    return deny('Too many transactions in short period') if check_transaction_velocity
+    return deny("Too many transactions in short period") if check_transaction_velocity
 
     # Check 3: Amount threshold exceeded
-    return deny('Amount threshold exceeded') if check_amount_threshold
+    return deny("Amount threshold exceeded") if check_amount_threshold
 
     # Check 4: Calculate risk score for edge cases
     risk_score = calculate_risk_score
 
     if risk_score >= HIGH_RISK_SCORE_THRESHOLD
-      return deny('High risk score', risk_score)
+      return deny("High risk score", risk_score)
     elsif risk_score >= MANUAL_REVIEW_SCORE_THRESHOLD
-      return manual_review('Risk score requires manual review', risk_score)
+      return manual_review("Risk score requires manual review", risk_score)
     end
 
     # All checks passed - approve transaction

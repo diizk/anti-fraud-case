@@ -41,10 +41,10 @@ class MerchantRiskProfile < ApplicationRecord
   def set_risk_level
     self.risk_level = if fraud_rate >= 50.0
                         :high
-                      elsif fraud_rate >= 20.0
+    elsif fraud_rate >= 20.0
                         :medium
-                      else
+    else
                         :low
-                      end
+    end
   end
 end

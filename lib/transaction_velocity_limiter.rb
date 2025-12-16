@@ -1,7 +1,7 @@
 class TransactionVelocityLimiter
   # Load from ENV and define as constants
-  VELOCITY_LIMIT = ENV.fetch('VELOCITY_LIMIT', '3').to_i
-  VELOCITY_WINDOW_SECONDS = ENV.fetch('VELOCITY_WINDOW_SECONDS', '120').to_i
+  VELOCITY_LIMIT = ENV.fetch("VELOCITY_LIMIT", "3").to_i
+  VELOCITY_WINDOW_SECONDS = ENV.fetch("VELOCITY_WINDOW_SECONDS", "120").to_i
 
   def self.check_velocity(user_id)
     cache_key = "velocity:user:#{user_id}"

@@ -9,10 +9,10 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       # Transaction analysis endpoint
-      post 'transactions/analyze', to: 'transactions#analyze'
+      post "transactions/analyze", to: "transactions#analyze"
 
       # Chargeback registration endpoint
-      post 'chargebacks', to: 'chargebacks#create'
+      post "chargebacks", to: "chargebacks#create"
     end
   end
 
