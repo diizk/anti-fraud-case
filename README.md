@@ -27,11 +27,11 @@ graph LR
     C <--> D[Card Scheme]
     D <--> E[Issuing Bank]
 
-    style A fill:#e1f5ff
-    style B fill:#fff4e1
-    style C fill:#ffe1f5
-    style D fill:#f5e1ff
-    style E fill:#e1ffe1
+    style A fill:#4A90E2,stroke:#2E5C8A,stroke-width:2px,color:#000
+    style B fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style C fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style D fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
+    style E fill:#50C878,stroke:#2E8B57,stroke-width:2px,color:#000
 ```
 
 ---
@@ -104,8 +104,10 @@ graph LR
     B -->|Transfers funds| C[Acquirer]
     C -->|Pays merchant<br/>minus fees| D[Merchant]
 
-    style A fill:#e1ffe1
-    style D fill:#fff4e1
+    style A fill:#50C878,stroke:#2E8B57,stroke-width:2px,color:#000
+    style B fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
+    style C fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style D fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
 ```
 
 ---
@@ -147,7 +149,10 @@ graph LR
     A --> CS[Card Scheme]
     CS --> IB[Issuer]
 
-    style A fill:#ffe1f5
+    style M fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style A fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style CS fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
+    style IB fill:#50C878,stroke:#2E8B57,stroke-width:2px,color:#000
 ```
 
 ---
@@ -171,7 +176,12 @@ graph LR
     A --> CS[Card Scheme]
     CS --> IB[Issuer]
 
-    style SA fill:#fff4e1
+    style C fill:#4A90E2,stroke:#2E5C8A,stroke-width:2px,color:#000
+    style M fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style SA fill:#FF6B6B,stroke:#C92A2A,stroke-width:2px,color:#000
+    style A fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style CS fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
+    style IB fill:#50C878,stroke:#2E8B57,stroke-width:2px,color:#000
 ```
 
 ---
@@ -196,8 +206,10 @@ graph TD
     GW -->|Routes to| A[Acquirer]
     A --> CS[Card Scheme]
 
-    style GW fill:#f5e1ff
-    note[Gateway does NOT move money]
+    style M fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style GW fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
+    style A fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style CS fill:#4A90E2,stroke:#2E5C8A,stroke-width:2px,color:#000
 ```
 
 ---
@@ -295,9 +307,13 @@ flowchart LR
 
     G[Chargeback Decision]
 
-    style A fill:#fff4e1
-    style C fill:#ffe1e1
-    style E fill:#e1ffe1
+    style A fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style B fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style C fill:#E74C3C,stroke:#C0392B,stroke-width:2px,color:#000
+    style D fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style E fill:#27AE60,stroke:#1E8449,stroke-width:2px,color:#000
+    style F fill:#4A90E2,stroke:#2E5C8A,stroke-width:2px,color:#000
+    style G fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
 ```
 
 ---
@@ -365,10 +381,16 @@ flowchart TD
     H -->|Yes| I[AI Model Retraining]
     H -->|No| J[Transaction Complete]
 
-    style B fill:#ffe1f5
-    style C fill:#e1ffe1
-    style E fill:#ffe1e1
-    style I fill:#fff4e1
+    style A fill:#4A90E2,stroke:#2E5C8A,stroke-width:2px,color:#000
+    style B fill:#E94B9C,stroke:#B8357A,stroke-width:2px,color:#000
+    style C fill:#27AE60,stroke:#1E8449,stroke-width:2px,color:#000
+    style D fill:#F39C12,stroke:#D68910,stroke-width:2px,color:#000
+    style E fill:#E74C3C,stroke:#C0392B,stroke-width:2px,color:#000
+    style F fill:#9B59B6,stroke:#6C3483,stroke-width:2px,color:#000
+    style G fill:#3498DB,stroke:#21618C,stroke-width:2px,color:#000
+    style H fill:#E67E22,stroke:#BA4A00,stroke-width:2px,color:#000
+    style I fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
+    style J fill:#50C878,stroke:#2E8B57,stroke-width:2px,color:#000
 ```
 
 ---
