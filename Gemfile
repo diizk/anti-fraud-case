@@ -45,6 +45,7 @@ gem "attr_encrypted"
 gem "dotenv-rails"
 gem "rack-cors"
 gem "rack-attack"
+gem "csv" # Required for data import tasks
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
