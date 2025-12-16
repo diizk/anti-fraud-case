@@ -110,37 +110,6 @@ graph LR
 
 ---
 
-### The Dual Flow (Information vs. Money)
-
-**Information Flow (Authorization - Synchronous)**: Happens in seconds. It's the "Yes or No".
-- **Path**: POS Terminal → Acquirer → Card Scheme → Issuer
-- **Example**: You try to charge R$ 5,000.00. The Issuer says "Denied - Insufficient Balance". No real money was moved yet, only data.
-
-**Financial Flow (Settlement - Asynchronous)**: Happens in days (Batch).
-- **Path**: The Issuer transfers money to the Card Scheme/Acquirer, which transfers to the Merchant
-- **Market Standard**: In the US, D+1 or D+2 is common. In Brazil, the historical standard was D+30 (credit), creating a huge "Receivables Anticipation" market.
-
-```mermaid
-graph TD
-    subgraph "Information Flow (Seconds)"
-    I1[POS] --> I2[Acquirer] --> I3[Card Scheme] --> I4[Issuer]
-    I4 -.Response.-> I3 -.Response.-> I2 -.Response.-> I1
-    end
-
-    subgraph "Money Flow (Days)"
-    M1[Issuer] -->|D+X| M2[Card Scheme]
-    M2 -->|D+X| M3[Acquirer]
-    M3 -->|D+X| M4[Merchant]
-    end
-
-    style I1 fill:#e1f5ff
-    style I4 fill:#e1ffe1
-    style M1 fill:#e1ffe1
-    style M4 fill:#fff4e1
-```
-
----
-
 ### Role of the Main Players
 
 - **Issuing Bank**: grants credit to the customer and assumes cardholder risk
@@ -158,8 +127,6 @@ While the traditional market works with legacy systems (Mainframes) and D+30:
 **Accelerated Settlement (Smart Settlement)**: Thanks to technological efficiency, InfinitePay popularized the model of paying merchants immediately or in 1 business day (D+0 / D+1) with rates that compete with the traditional D+30 from large banks.
 
 **Blockchain/Ledger**: Internally, CloudWalk uses blockchain concepts and its own stablecoin (BRLC) to move balances between accounts instantly and auditably, ensuring that financial flow matches the speed of information flow.
-
-**Key Point**: By owning the entire stack (from the POS hardware to the Visa connection), CloudWalk eliminated the "Brazil Cost" of intermediation.
 
 ---
 
@@ -195,8 +162,6 @@ It simplifies registration, offers integrated solutions, and centralizes receiva
 A small online seller uses a platform that already handles payments and transfers.
 
 #### Impact on Flow
-
-Customer → Merchant → **Sub-acquirer** → Acquirer → Card Scheme → Issuer
 
 ```mermaid
 graph LR
@@ -239,11 +204,21 @@ graph TD
 
 ### Consolidated Comparison
 
-| Actor | Simplified Definition | Touches Money? | Classic Example |
-|-------|----------------------|----------------|-----------------|
-| **Acquirer** | The "Machine Owner". Has direct license from the Card Scheme. | **Yes** (Settled) | Cielo, Rede, Getnet |
-| **Sub-acquirer** | The "Facilitator". Intermediary that uses an Acquirer behind the scenes. Focus on UX and small clients. | **Yes** (Custody) | PagSeguro (initially), PayPal, Mercado Pago |
-| **Gateway** | The "Network Cable". Pure technology. Connects virtual stores to Acquirers. | **No** | Braspag, Vindi, Adyen (can be both) |
+| Criterion | Acquirer | Sub-acquirer | Gateway |
+|-----------|----------|--------------|---------|
+| Moves money | Yes | Yes | No |
+| Connection with card scheme | Direct | Indirect | No |
+| Assumes risk | High | Medium | None |
+| **Target Audience** | Large Companies | SMBs / Individuals | Developers / E-commerce |
+| **Regulatory Complexity** | Very High | High | Low |
+| **Example of Revenue** | MDR (%) | MDR (%) + Platform Fee | Fixed per transaction |
+| **Cashout Speed** | D+2 to D+30 | D+1 to D+30 | Does not apply |
+| **Tech Infrastructure** | Mainframe / Legacy | Hybrid (Cloud + Legacy) | 100% Cloud / API |
+
+#### Everyday Example:
+
+- **Amazon**: Uses direct integration or robust Gateway (low cost, high volume)
+- **Instagram Seller**: Uses a Sub-acquirer Payment Link (high cost, high ease)
 
 ---
 
@@ -262,24 +237,6 @@ CloudWalk is a powerful hybrid case.
 **CloudWalk Comparison**: While a Gateway charges "X cents per transaction" and an Acquirer charges "MDR (rate)", InfinitePay offers an all-in-one solution.
 
 **Key Point**: By owning the entire stack (from the POS hardware to the Visa connection), CloudWalk removed the "Brazil Cost" of intermediation.
-
-#### Everyday Example:
-
-- **Amazon**: Uses direct integration or robust Gateway (low cost, high volume)
-- **Instagram Seller**: Uses a Sub-acquirer Payment Link (high cost, high ease)
-
-#### Complete Comparison Table
-
-| Criterion | Acquirer | Sub-acquirer | Gateway |
-|-----------|----------|--------------|---------|
-| Moves money | Yes | Yes | No |
-| Connection with card scheme | Direct | Indirect | No |
-| Assumes risk | High | Medium | None |
-| **Target Audience** | Large Companies | SMBs / Individuals | Developers / E-commerce |
-| **Regulatory Complexity** | Very High | High | Low |
-| **Example of Revenue** | MDR (%) | MDR (%) + Platform Fee | Fixed per transaction |
-| **Cashout Speed** | D+2 to D+30 | D+1 to D+30 | Does not apply |
-| **Tech Infrastructure** | Mainframe / Legacy | Hybrid (Cloud + Legacy) | 100% Cloud / API |
 
 ---
 
@@ -305,8 +262,6 @@ Chargeback is a dispute initiated by the customer with the issuing bank after th
 In this case, the amount is temporarily returned to the customer while an investigation occurs.
 
 #### Chargeback Flow
-
-Customer → Issuing Bank → Card Scheme → Acquirer/Sub-acquirer → Merchant
 
 ```mermaid
 sequenceDiagram
@@ -386,29 +341,13 @@ This understanding is fundamental not only for business areas but also for devel
 
 #### How does CloudWalk handle Fraud while paying in D+0?
 
-This is the most critical point. If InfinitePay pays the merchant today and the chargeback arrives tomorrow, InfinitePay lost the money (because the fraudulent merchant may have disappeared with the cash).
+While traditional acquirers use simple rules ("If > R$10k, block"), CloudWalk uses neural networks that analyze thousands of variables in milliseconds:
 
-#### The Solution: AI First (Artificial Intelligence)
+    POS geolocation
+    Accelerometer (how the POS is being held)
+    Password typing pattern
+    Card purchase history across the entire network
 
-CloudWalk is not a bank that uses technology, it's an AI company that offers financial services.
-
-**Real-Time Deep Learning**: While traditional acquirers use simple rules ("If > R$10k, block"), CloudWalk uses neural networks that analyze thousands of variables in milliseconds:
-
-- POS geolocation
-- Accelerometer (how the POS is being held)
-- Password typing pattern
-- Card purchase history across the entire network
-
-**The CloudWalk Developer's Role:**
-
-At CloudWalk, the anti-fraud code runs "on the edge" or in the main switch before authorization.
-
-If the AI says the risk is high, the transaction is denied or payment is preventively withheld (changes from D+0 to D+30 only on that suspicious transaction), protecting the company's cash flow.
-
-**Comparison:**
-
-- **Market**: Hires third-party tools (ClearSale, Konduto) that add cost and time
-- **InfinitePay**: Proprietary model integrated into the transaction core
 
 ```mermaid
 flowchart TD
@@ -433,9 +372,3 @@ flowchart TD
 ```
 
 ---
-
-## Conclusion
-
-The acquiring market is a distributed and global system, where information and money follow distinct flows.
-
-Understanding the differences between acquirers, sub-acquirers, and gateways, as well as the role of chargeback and fraud, is essential to create secure, scalable, and sustainable financial solutions.
