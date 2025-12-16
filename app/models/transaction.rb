@@ -4,7 +4,7 @@ class Transaction < ApplicationRecord
 
   # Encryption for card_number
   attr_encrypted :card_number,
-                 key: [ENV["ENCRYPTION_KEY"]].pack("H*"),
+                 key: [ ENV["ENCRYPTION_KEY"] ].pack("H*"),
                  algorithm: "aes-256-gcm",
                  mode: :per_attribute_iv
 
