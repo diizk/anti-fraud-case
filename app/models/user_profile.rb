@@ -7,7 +7,9 @@ class UserProfile < ApplicationRecord
 
   # Instance methods
   def account_age_days
+    # Early return if no first transaction date
     return 0 unless first_transaction_at.present?
+
     ((Time.current - first_transaction_at) / 1.day).to_i
   end
 

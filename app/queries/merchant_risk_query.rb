@@ -5,13 +5,15 @@ class MerchantRiskQuery
 
   def self.get_merchant_risk_level(merchant_id)
     profile = MerchantRiskProfile.find_by(merchant_id: merchant_id)
+
+    # Early return if no profile exists
     return :low unless profile
 
     profile.risk_level.to_sym
   end
 
   def self.high_risk_merchants
-    # Try to get from cache first
+    # Early return if cached
     cached = Rails.cache.read(CACHE_KEY)
     return cached if cached.present?
 

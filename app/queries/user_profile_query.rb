@@ -3,6 +3,8 @@ class UserProfileQuery
 
   def self.account_age_days(user_id)
     profile = UserProfile.find_by(user_id: user_id)
+
+    # Early return if no profile exists
     return 0 unless profile
 
     profile.account_age_days
@@ -10,7 +12,9 @@ class UserProfileQuery
 
   def self.is_new_user?(user_id)
     profile = UserProfile.find_by(user_id: user_id)
-    return true unless profile # No profile means brand new user
+
+    # Early return - no profile means brand new user
+    return true unless profile
 
     profile.new_account?
   end

@@ -29,11 +29,13 @@ class MerchantRiskProfile < ApplicationRecord
   private
 
   def calculate_fraud_rate
-    if total_transactions.positive?
-      self.fraud_rate = (fraud_count.to_f / total_transactions * 100).round(2)
-    else
+    # Early return for zero transactions
+    unless total_transactions.positive?
       self.fraud_rate = 0.0
+      return
     end
+
+    self.fraud_rate = (fraud_count.to_f / total_transactions * 100).round(2)
   end
 
   def set_risk_level
