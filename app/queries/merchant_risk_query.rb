@@ -7,7 +7,7 @@ class MerchantRiskQuery
     profile = MerchantRiskProfile.find_by(merchant_id: merchant_id)
 
     # Early return if no profile exists
-    return :low unless profile
+    return nil unless profile
 
     profile.risk_level.to_sym
   end

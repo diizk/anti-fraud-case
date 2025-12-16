@@ -13,8 +13,8 @@ class UserProfileQuery
   def self.is_new_user?(user_id)
     profile = UserProfile.find_by(user_id: user_id)
 
-    # Early return - no profile means brand new user
-    return true unless profile
+    # Early return - no profile means not tracked yet, assume not new
+    return false unless profile
 
     profile.new_account?
   end
