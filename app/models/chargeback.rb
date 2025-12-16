@@ -6,5 +6,6 @@ class Chargeback < ApplicationRecord
 
   # Scopes
   scope :by_user, ->(user_id) { where(user_id: user_id) }
+  scope :by_transaction, ->(transaction_id) { where(transaction_id: transaction_id) }
   scope :recent, -> { order(reported_at: :desc) }
 end
