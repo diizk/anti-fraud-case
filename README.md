@@ -343,10 +343,10 @@ This understanding is fundamental not only for business areas but also for devel
 
 While traditional acquirers use simple rules ("If > R$10k, block"), CloudWalk uses neural networks that analyze thousands of variables in milliseconds:
 
-    POS geolocation
-    Accelerometer (how the POS is being held)
-    Password typing pattern
-    Card purchase history across the entire network
+- POS geolocation
+- Accelerometer (how the POS is being held)
+- Password typing pattern
+- Card purchase history across the entire network
 
 
 ```mermaid
