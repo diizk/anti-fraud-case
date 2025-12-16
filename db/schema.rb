@@ -34,11 +34,11 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_16_221246) do
   end
 
   create_table "transactions", force: :cascade do |t|
-    t.string "card_number_encrypted", null: false
-    t.string "card_number_iv"
     t.datetime "created_at", null: false
     t.string "denial_reason"
     t.bigint "device_id"
+    t.string "encrypted_card_number", null: false
+    t.string "encrypted_card_number_iv"
     t.bigint "merchant_id", null: false
     t.integer "recommendation", default: 0, null: false
     t.integer "risk_score", default: 0
