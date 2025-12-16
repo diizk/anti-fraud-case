@@ -2,7 +2,7 @@
 
 This document presents the resolution of the proposed challenge, containing the answers for the first and second topic.
 
-## Understand the Industry
+# Understand the Industry
 
 ## 1. Money Flow and Information Flow in the Acquiring Market and the Role of the Main Players
 
@@ -392,5 +392,212 @@ flowchart TD
     style I fill:#F5A623,stroke:#C17D11,stroke-width:2px,color:#000
     style J fill:#50C878,stroke:#2E8B57,stroke-width:2px,color:#000
 ```
+
+---
+
+# Get your hands dirty
+
+## Analysis of the data provided and conclusions (considering that all transactions are made using a mobile device)
+
+## Dataset Snapshot
+```
+Total Transactions:     3,198
+Fraudulent:              391 (12.23%)
+Legitimate:            2,807 (87.77%)
+```
+
+## Critical Findings
+
+### Transaction Amount Analysis
+```
+Average Fraud Transaction:      $1,453.07
+Average Legit Transaction:        $671.84
+Ratio:                              2.16x
+
+Fraudsters target HIGH-VALUE transactions
+```
+
+### Repeat Offenders (Most Critical)
+```
+Users with multiple frauds:        78
+Fraud txns from these users:      316 / 391 (80.8%)
+
+80% OF FRAUD comes from REPEAT OFFENDERS
+```
+
+### Merchant Risk
+```
+Total Merchants:                  ~2,800
+High-risk merchants (>50% fraud):     96
+
+3.4% of merchants account for disproportionate fraud
+```
+
+### Device Intelligence
+```
+Missing device_id:              830 transactions
+Fraud rate (missing device):         8.07%
+Fraud rate (with device):           13.68%
+
+Device presence alone is NOT protective
+(suggests device spoofing/emulation)
+
+Anomaly: Typically, transactions without device fingerprint identification are riskier. The fact that there is less fraud where there is no ID may indicate that the device's data capture system is failing precisely with legitimate users, or that fraudsters are emulating valid devices to appear real (spoofing).
+```
+
+---
+
+## Top Suspicious Patterns
+
+### Rapid Fire Transactions
+**Example - User 81152:**
+```
+Time: 47 minutes
+Transactions: 4
+Cards used: 2
+Fraud rate: 100%
+Same device: YES
+Same merchant: YES
+
+Multiple transactions + Multiple cards + Same device = FRAUD
+```
+
+### Account Draining
+**Example - User 5541:**
+```
+Transactions: 3
+Different merchants: 3
+Fraud rate: 100%
+Pattern: Hit multiple merchants quickly
+
+Compromised account being liquidated
+```
+
+### Merchant Compromise
+```
+96 merchants with >50% fraud rate
+Indicates:
+  - Payment integration vulnerabilities
+  - Merchant collusion
+  - Targeted attacks on specific categories
+
+Need merchant-level risk scoring
+```
+
+### Merchant Fraud
+```
+Merchants exhibiting atypical behavior, indicating Affiliate Fraud or Collusion.
+Negative Highlight: Merchant ID 1308 processed 15 transactions, and all 15 (100%) resulted in chargebacks, totaling over R$ 34,000.00 in losses.
+
+Other Cases: IDs 44927, 73271 and 75917 also have a 100% dispute rate with high volumes.
+
+Conclusion: These are not real merchants being scammed; they are most likely the scammers themselves "laundering" money from cloned cards. They should be blocked immediately (Kill Switch).
+```
+---
+
+## Key Metrics to Track
+
+```
+Current fraud rate:              12.23%
+Target fraud rate (Phase 1):      <8%  (block repeat offenders)
+Target fraud rate (Phase 2):      <5%  (add velocity checks)
+Target fraud rate (Phase 3):      <2%  (ML model)
+
+Expected Impact:
+- Blocking repeat offenders alone → ~80% fraud reduction
+- Adding velocity + amount checks → ~90% fraud reduction
+- ML model with full data → ~95%+ fraud reduction
+```
+
+---
+
+## ROI Calculation
+
+```
+Current Fraud Loss (391 frauds × $1,453 avg):   $568,123
+Current Fraud Rate:                                12.23%
+
+After Phase 1 (block repeaters - 80% reduction):
+  Prevented fraud: $454,498
+  Remaining fraud: $113,625
+  New fraud rate: ~2.45%
+
+After Phase 2 (velocity checks - 90% reduction):
+  Prevented fraud: $511,311
+  Remaining fraud: $56,812
+  New fraud rate: ~1.22%
+
+After Phase 3 (ML model - 95% reduction):
+  Prevented fraud: $539,717
+  Remaining fraud: $28,406
+  New fraud rate: ~0.61%
+```
+
+---
+
+## In addition to the spreadsheet data, I'd look for the following data to try to find patterns of possible frauds
+
+### Core Device Information
+
+* **Device Model and OS Version:** Identifies the hardware and software environment. Anomalies (e.g., outdated or non-standard combinations) can be flagged.
+* **Rooted/Jailbroken Status:** Indicates a modified operating system, which is often used to bypass security measures. High-risk factor.
+* **Device Age (First Seen Date):** Tracks the history of the device within the ecosystem. Very new devices coupled with suspicious activity can be flagged.
+* **SIM Card Information:** Includes IMSI (International Mobile Subscriber Identity) and operator data. Used for cross-validation against IP geolocation.
+* **Screen Resolution:** Detection of highly specific or large resolutions that frequently correspond to Android emulators running on PCs.
+
+### Geolocation and Network Indicators
+
+* **GPS Coordinates + IP Geolocation:** Provides location context. Discrepancies between the GPS and IP location (e.g., device registered in Brazil with a Russian IP) are strong fraud indicators.
+* **Impossible Travel:** Flags impossible physical travel patterns. Example: A user purchasing in São Paulo at 14:00 and in Rio de Janeiro at 14:10 indicates the use of proxies or multiple compromised accounts/devices.
+
+### Behavioral Biometrics (Biometria Comportamental)
+
+* **Typing Patterns (Human vs. Bot):** Humans have unique, slight variations ("hand tremor") in their typing speed and pressure. Instantaneous data entry, especially for sensitive fields like credit card numbers (suggesting copy/paste or script injection), is a very high-risk signal.
+* **Accelerometer/Movement Data (Emulator Detection):** Emulators run on stationary PCs. A device reporting **100% battery at all times** and a **static accelerometer** (never moving) is a near-certain indicator of an emulator used for "click farms" or organized fraud.
+
+### Graph and Connection Analysis (Grafo de Conexões)
+
+* **Device-to-Account Mapping:** Tracks how devices interact with user accounts.
+    * *Question:* Has `device_id X` previously logged into `user_id Y`?
+* **Card-to-Device/Account Mapping:** Tracks the usage history of payment methods.
+    * *Question:* How many different devices has `card Z` been used on?
+* **High-Volume Account Hopping:** A single device logging into **50 different accounts** in a single day is a clear indication of organized fraud, account takeover (ATO), or credential stuffing.
+
+### Summary of Key Fraud Patterns
+
+| Fraud Pattern | Data Indicator | Risk Level |
+| :--- | :--- | :--- |
+| **Emulator/Click Farm** | Static accelerometer, 100% constant battery, Emulator-specific screen resolution | **Critical** |
+| **Location Spoofing/Proxy** | Mismatch between GPS/SIM location and IP geolocation (e.g., São Paulo device with Russia IP) | **High** |
+| **Script/Bot Data Entry** | Instantaneous, non-human-like typing/pasting of credit card or personal data | **High** |
+| **Account Takeover (ATO)** | Single device logging into many distinct accounts (Account Hopping) | **Critical** |
+| **Transaction Velocity** | Impossible Travel (e.g., transactions in two distant cities within minutes) | **High** |
+
+### Behavioral Data Analysis
+
+* **Account Age:** Newly created accounts engaging in high-value or unusual transactions are higher risk. Established accounts suddenly changing behavior are also flagged.
+* **Session Duration Before Purchase:** Very short sessions followed by a purchase (especially for high-risk items) can indicate scripted or bot-driven behavior, lacking typical human browsing time.
+* **Login Method:** Using a password carries slightly higher risk than successful biometric (e.g., fingerprint, Face ID) authentication, as passwords can be compromised.
+* **Recent Password Resets:** A spike in recent password reset activity preceding a transaction often indicates an Account Takeover (ATO) attempt.
+* **Failed Login Attempts:** A high number of failed attempts immediately followed by a successful login suggests a brute-force or credential stuffing attack.
+
+### Payment Intelligence
+
+* **Card Type (Credit/Debit/Prepaid):** Prepaid cards often carry higher fraud risk due to their anonymity and ease of disposal.
+* **Issuing Bank and Country:** Location of the issuing bank is compared against the user's location (IP/GPS). Discrepancies are flagged. High-risk issuing countries are noted.
+* **CVV/AVS Check Results:** Verification of Card Verification Value (CVV) and Address Verification Service (AVS) match status. Failure of these checks significantly increases risk.
+* **3D Secure Authentication Status:** Successful 3D Secure (e.g., Verified by Visa, Mastercard SecureCode) authentication shifts liability away from the merchant and lowers risk.
+* **Card BIN Data:** The first six to eight digits (Bank Identification Number) provide detailed information about the card's issuer and type, which is used for risk profiling.
+
+### Order Context
+
+* **Product Categories:** Certain categories (e.g., electronics, gift cards, luxury goods, digital products) are inherently higher risk for fraud due to their high resale value or immediate transferability.
+* **Digital vs. Physical Goods:** Digital goods (e.g., software keys, e-gift cards) carry higher fraud risk because delivery is instantaneous, making chargeback recovery impossible.
+* **Shipping vs. Billing Address Match:** A mismatch between the shipping and billing address is a common fraud tactic (e.g., using a stolen card but shipping to a drop address). 
+* **Shipping Speed Selected:** Fraudsters often select expedited shipping to maximize the chance of receiving goods before the legitimate cardholder detects the fraudulent transaction and initiates a chargeback.
+* **Comparison to Past Cardholder Transactions (Historical Velocity):** The current transaction is assessed against the legitimate cardholder's historical data for anomalies:
+    * **Amount:** Is the order amount significantly higher than usual?
+    * **Frequency:** Is the user suddenly placing multiple, rapid orders?
+    * **Location:** Is the delivery or access location different from past orders?
 
 ---
