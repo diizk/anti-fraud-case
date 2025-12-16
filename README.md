@@ -1,16 +1,12 @@
-# Understand the Industry
+# Software Engineer Test
 
-This document presents an in-depth, continuous, and highly detailed explanation of the acquiring market, with a focus on conceptual, technical, and business understanding. The goal is to demonstrate mastery of how the payments ecosystem works, using everyday examples, references to national and international markets, as well as clear descriptions of diagrams, flowcharts, and graphs that can be built from the text.
+This document presents the resolution of the proposed challenge, containing the answers for the first and second topic.
 
-InfinitePay (CloudWalk) appears only as an additional example and market curiosity, without being the protagonist, serving to illustrate how modern companies apply these concepts in practice.
-
-The document is organized exactly according to the three challenge questions.
-
----
+## Understand the Industry
 
 ## 1. Money Flow and Information Flow in the Acquiring Market and the Role of the Main Players
 
-### 1.1 Overview of the Acquiring Market
+### Overview of the Acquiring Market
 
 The acquiring market is the set of processes, rules, and companies responsible for enabling electronic payments, especially those made by credit card, debit card, and digital means. It exists to allow a purchase to be authorized, recorded, cleared, and settled, even when buyer and seller use different banks or are in different countries.
 
@@ -40,7 +36,7 @@ graph LR
 
 ---
 
-### 1.2 Information Flow (Transaction Authorization)
+### Information Flow (Transaction Authorization)
 
 The information flow is responsible for deciding whether a purchase can happen or not. It occurs in real-time and involves the exchange of messages between distributed systems.
 
@@ -81,38 +77,7 @@ sequenceDiagram
 
 ---
 
-### The Dual Flow (Information vs. Money)
-
-**Information Flow (Authorization - Synchronous)**: Happens in seconds. It's the "Yes or No".
-- **Path**: POS Terminal → Acquirer → Card Scheme → Issuer
-- **Example**: You try to charge R$ 5,000.00. The Issuer says "Denied - Insufficient Balance". No real money was moved yet, only data.
-
-**Financial Flow (Settlement - Asynchronous)**: Happens in days (Batch).
-- **Path**: The Issuer transfers money to the Card Scheme/Acquirer, which transfers to the Merchant
-- **Market Standard**: In the US, D+1 or D+2 is common. In Brazil, the historical standard was D+30 (credit), creating a huge "Receivables Anticipation" market.
-
-```mermaid
-graph TD
-    subgraph "Information Flow (Seconds)"
-    I1[POS] --> I2[Acquirer] --> I3[Card Scheme] --> I4[Issuer]
-    I4 -.Response.-> I3 -.Response.-> I2 -.Response.-> I1
-    end
-
-    subgraph "Money Flow (Days)"
-    M1[Issuer] -->|D+X| M2[Card Scheme]
-    M2 -->|D+X| M3[Acquirer]
-    M3 -->|D+X| M4[Merchant]
-    end
-
-    style I1 fill:#e1f5ff
-    style I4 fill:#e1ffe1
-    style M1 fill:#e1ffe1
-    style M4 fill:#fff4e1
-```
-
----
-
-### 1.3 Money Flow (Financial Settlement)
+### Money Flow (Financial Settlement)
 
 Unlike the information flow, the money flow does not occur in real-time. After the purchase is authorized, the amount goes through a financial clearing process until it reaches the merchant.
 
@@ -145,7 +110,38 @@ graph LR
 
 ---
 
-### 1.4 Role of the Main Players
+### The Dual Flow (Information vs. Money)
+
+**Information Flow (Authorization - Synchronous)**: Happens in seconds. It's the "Yes or No".
+- **Path**: POS Terminal → Acquirer → Card Scheme → Issuer
+- **Example**: You try to charge R$ 5,000.00. The Issuer says "Denied - Insufficient Balance". No real money was moved yet, only data.
+
+**Financial Flow (Settlement - Asynchronous)**: Happens in days (Batch).
+- **Path**: The Issuer transfers money to the Card Scheme/Acquirer, which transfers to the Merchant
+- **Market Standard**: In the US, D+1 or D+2 is common. In Brazil, the historical standard was D+30 (credit), creating a huge "Receivables Anticipation" market.
+
+```mermaid
+graph TD
+    subgraph "Information Flow (Seconds)"
+    I1[POS] --> I2[Acquirer] --> I3[Card Scheme] --> I4[Issuer]
+    I4 -.Response.-> I3 -.Response.-> I2 -.Response.-> I1
+    end
+
+    subgraph "Money Flow (Days)"
+    M1[Issuer] -->|D+X| M2[Card Scheme]
+    M2 -->|D+X| M3[Acquirer]
+    M3 -->|D+X| M4[Merchant]
+    end
+
+    style I1 fill:#e1f5ff
+    style I4 fill:#e1ffe1
+    style M1 fill:#e1ffe1
+    style M4 fill:#fff4e1
+```
+
+---
+
+### Role of the Main Players
 
 - **Issuing Bank**: grants credit to the customer and assumes cardholder risk
 - **Card Scheme**: defines global standards, dispute rules, and interoperability
@@ -169,7 +165,7 @@ While the traditional market works with legacy systems (Mainframes) and D+30:
 
 ## 2. Difference Between Acquirer, Sub-acquirer, and Payment Gateway and Impact on Flows
 
-### 2.1 Acquirer
+### Acquirer
 
 The acquirer is the institution that has a direct connection with card schemes and is responsible for processing and settling payments for merchants.
 
@@ -189,7 +185,7 @@ graph LR
 
 ---
 
-### 2.2 Sub-acquirer
+### Sub-acquirer
 
 The sub-acquirer acts as an intermediary between the merchant and the acquirer. Its role is to facilitate access for small and medium businesses to the payment system.
 
@@ -215,7 +211,7 @@ graph LR
 
 ---
 
-### 2.3 Payment Gateway
+### Payment Gateway
 
 The payment gateway is a purely technological layer. It does not move money, it only transmits information between systems.
 
@@ -241,7 +237,7 @@ graph TD
 
 ---
 
-### 2.4 Consolidated Comparison
+### Consolidated Comparison
 
 | Actor | Simplified Definition | Touches Money? | Classic Example |
 |-------|----------------------|----------------|-----------------|
@@ -289,7 +285,7 @@ CloudWalk is a powerful hybrid case.
 
 ## 3. Chargebacks, Cancellations, and Relationship with Fraud in the Acquiring Market
 
-### 3.1 Cancellation
+### Cancellation
 
 Cancellation occurs when the merchant itself reverses a transaction before financial settlement.
 
@@ -302,7 +298,7 @@ Customer cancels the purchase right after completing the order.
 
 ---
 
-### 3.2 Chargeback
+### Chargeback
 
 Chargeback is a dispute initiated by the customer with the issuing bank after the transaction has already been settled.
 
@@ -351,7 +347,7 @@ flowchart LR
 
 ---
 
-### 3.3 Main Chargeback Causes
+### Main Chargeback Causes
 
 | Cause | Description |
 |-------|-------------|
@@ -363,7 +359,7 @@ flowchart LR
 
 ---
 
-### 3.4 Relationship Between Fraud and Acquiring
+### Relationship Between Fraud and Acquiring
 
 High fraud and chargeback rates indicate failures in risk control mechanisms.
 
