@@ -601,3 +601,588 @@ After Phase 3 (ML model - 95% reduction):
     * **Location:** Is the delivery or access location different from past orders?
 
 ---
+
+# Anti-Fraud System Implementation
+
+## Architecture Overview
+
+This anti-fraud Rails API system was designed based on the analysis of transaction patterns and fraud indicators identified in the dataset. The system implements a multi-layered fraud detection approach that balances security with transaction approval rates.
+
+### System Architecture
+
+```mermaid
+flowchart TD
+    API[Transaction API Request] --> FDS[FraudDetectionService]
+    FDS --> VL[VelocityLimiter]
+    FDS --> AL[AmountLimiter]
+    FDS --> MR[MerchantRiskQuery]
+    FDS --> UP[UserProfileQuery]
+
+    VL --> Cache[(Rails.cache)]
+    AL --> Cache
+    MR --> Cache
+    UP --> Cache
+
+    FDS --> Decision{Risk Score}
+    Decision -->|Score >= 70| Denied[DENIED]
+    Decision -->|50-69| Manual[MANUAL_REVIEW]
+    Decision -->|< 50| Approved[APPROVED]
+
+    Denied --> DB[(Database)]
+    Manual --> DB
+    Approved --> DB
+
+    style API fill:#4A90E2,stroke:#2E5C8A,stroke-width:2px
+    style FDS fill:#E94B9C,stroke:#B8357A,stroke-width:2px
+    style Cache fill:#F39C12,stroke:#D68910,stroke-width:2px
+    style Decision fill:#9B59B6,stroke:#6C3483,stroke-width:2px
+    style Denied fill:#E74C3C,stroke:#C0392B,stroke-width:2px
+    style Manual fill:#F5A623,stroke:#C17D11,stroke-width:2px
+    style Approved fill:#27AE60,stroke:#1E8449,stroke-width:2px
+```
+
+---
+
+## Anti-Fraud Systems Implemented
+
+Based on the data analysis, we developed **4 core anti-fraud detection systems** that target the identified fraud patterns:
+
+### 1. Transaction Velocity Limiter
+
+**Pattern Targeted:** Rapid-fire transactions from repeat offenders
+
+**How it works:**
+- Tracks the number of transactions per user within a 10-minute window
+- Uses atomic increment operations for thread-safe counting
+- Blocks users exceeding 3 transactions in 10 minutes
+
+**Why this matters:**
+- Analysis showed that 80% of fraud came from repeat offenders
+- Example: User 81152 made 4 fraudulent transactions in 47 minutes
+- This limiter would have stopped 3 of those 4 transactions
+
+**Implementation:**
+```ruby
+# lib/transaction_velocity_limiter.rb
+VELOCITY_LIMIT = 3
+VELOCITY_WINDOW_SECONDS = 600 # 10 minutes
+
+def self.check_velocity(user_id)
+  cache_key = "velocity:user:#{user_id}"
+  current_count = Rails.cache.fetch(cache_key, expires_in: VELOCITY_WINDOW_SECONDS.seconds) { 0 }
+  new_count = Rails.cache.increment(cache_key, 1)
+
+  new_count > VELOCITY_LIMIT
+end
+```
+
+---
+
+### 2. Amount Threshold Limiter
+
+**Pattern Targeted:** Account draining with high-value transactions
+
+**How it works:**
+- Tracks cumulative transaction amounts per user within a 10-minute window
+- Uses a locking mechanism to prevent race conditions
+- Blocks transactions if cumulative amount exceeds $2000
+
+**Why this matters:**
+- Average fraud transaction: $1,453.07 (2.16x higher than legitimate)
+- Fraudsters target high-value transactions to maximize gains
+- Example: User 5541 hit multiple merchants quickly to drain the account
+
+**Implementation:**
+```ruby
+# lib/amount_threshold_limiter.rb
+AMOUNT_THRESHOLD = 2000.0
+AMOUNT_WINDOW_SECONDS = 600 # 10 minutes
+
+def self.check_amount_limit(user_id, amount)
+  # Uses locking to prevent race conditions
+  # Sums all transactions in the window
+  # Returns true if cumulative amount > $2000
+end
+```
+
+---
+
+### 3. Merchant Risk Profiling
+
+**Pattern Targeted:** Compromised or colluding merchants
+
+**How it works:**
+- Maintains fraud statistics for each merchant
+- Calculates fraud rate based on historical chargebacks
+- Categorizes merchants as LOW, MEDIUM, or HIGH risk
+- Caches high-risk merchant list for fast lookup
+
+**Why this matters:**
+- 96 merchants had >50% fraud rate (3.4% of all merchants)
+- Merchant ID 1308: 15/15 transactions (100%) were fraud totaling $34,000
+- Indicates merchant collusion or affiliate fraud
+
+**Risk Levels:**
+- **HIGH:** Fraud rate ≥ 30%
+- **MEDIUM:** Fraud rate 10-29%
+- **LOW:** Fraud rate < 10%
+
+**Implementation:**
+```ruby
+# app/models/merchant_risk_profile.rb
+def calculate_fraud_rate
+  return 0.0 if total_transactions.zero?
+  (fraud_count.to_f / total_transactions * 100).round(2)
+end
+
+# app/queries/merchant_risk_query.rb
+def self.is_high_risk_merchant?(merchant_id)
+  # Caches high-risk merchants for 5 minutes
+  # Returns true if merchant has ≥30% fraud rate
+end
+```
+
+---
+
+### 4. User Profile Analysis
+
+**Pattern Targeted:** New account fraud and suspicious user behavior
+
+**How it works:**
+- Tracks user account age and transaction history
+- Flags accounts created within the last 7 days as "new"
+- Applies stricter scrutiny to new accounts
+- Maintains chargeback history per user
+
+**Why this matters:**
+- New accounts often engage in high-value, unusual transactions
+- Repeat offenders create new accounts to bypass blocks
+- 78 users had multiple frauds (316/391 total frauds = 80.8%)
+
+**Implementation:**
+```ruby
+# app/models/user_profile.rb
+NEW_USER_THRESHOLD_DAYS = 7
+
+def new_account?
+  return false unless created_at
+  created_at >= NEW_USER_THRESHOLD_DAYS.days.ago
+end
+
+# app/queries/user_profile_query.rb
+def self.has_chargebacks?(user_id)
+  # Checks if user has any historical chargebacks
+  # Caches result for 5 minutes
+end
+```
+
+---
+
+## Risk Scoring Algorithm
+
+The `FraudDetectionService` combines all signals into a single risk score:
+
+```ruby
+# app/services/fraud_detection_service.rb
+def self.analyze_transaction(params)
+  risk_score = 0
+  risk_reasons = []
+
+  # Check 1: Transaction Velocity (+30 points)
+  if TransactionVelocityLimiter.check_velocity(user_id)
+    risk_score += 30
+    risk_reasons << "High transaction velocity"
+  end
+
+  # Check 2: Amount Limit (+25 points)
+  if AmountThresholdLimiter.check_amount_limit(user_id, amount)
+    risk_score += 25
+    risk_reasons << "Cumulative amount threshold exceeded"
+  end
+
+  # Check 3: High-Risk Merchant (+40 points)
+  if MerchantRiskQuery.is_high_risk_merchant?(merchant_id)
+    risk_score += 40
+    risk_reasons << "High-risk merchant"
+  end
+
+  # Check 4: User has chargebacks (+20 points)
+  if UserProfileQuery.has_chargebacks?(user_id)
+    risk_score += 20
+    risk_reasons << "User has previous chargebacks"
+  end
+
+  # Check 5: New account (+15 points)
+  if UserProfileQuery.is_new_user?(user_id)
+    risk_score += 15
+    risk_reasons << "New user account"
+  end
+
+  # Determine recommendation
+  recommendation = case risk_score
+    when 0...50 then :approved
+    when 50...70 then :manual_review
+    else :denied
+  end
+end
+```
+
+**Maximum Risk Score:** 130 points
+- **0-49:** APPROVED (low risk)
+- **50-69:** MANUAL_REVIEW (medium risk)
+- **70+:** DENIED (high risk)
+
+---
+
+## Why Rails Memory Cache Instead of Redis?
+
+We chose **Rails.cache with MemoryStore** over Redis for the following reasons:
+
+### 1. Simplicity and Zero Dependencies
+- **No external service to manage:** Redis requires installation, configuration, and monitoring
+- **Development efficiency:** Developers can run tests and develop locally without Docker or Redis installation
+- **Testing simplicity:** Test suite works out-of-the-box without additional setup
+
+### 2. Performance for Our Use Case
+- **In-process memory access:** ~1-2 microseconds (vs Redis ~1-2 milliseconds over network)
+- **No network latency:** No TCP/IP overhead for cache operations
+- **Our data is small:** Rate limiting data is just counters and timestamps
+
+### 3. Appropriate for Single-Server Deployments
+- **Current scale:** This is a proof-of-concept API
+- **Data locality:** All rate limiting data is session-specific
+- **TTL handles cleanup:** 10-minute windows auto-expire
+
+### 4. Cost Efficiency
+- **No infrastructure costs:** No need for Redis hosting or managed services
+- **Lower operational complexity:** One less service to monitor and maintain
+
+### When to Migrate to Redis
+
+You should migrate to Redis when you need:
+- **Multi-server deployment:** Shared cache across multiple API instances
+- **Persistent rate limiting:** Data that survives server restarts
+- **Advanced features:** Pub/sub, sorted sets, geospatial queries
+- **Higher scale:** Millions of requests per minute
+
+**Migration path:**
+```ruby
+# Change one line in config/environments/production.rb
+config.cache_store = :redis_cache_store, { url: ENV['REDIS_URL'] }
+```
+
+All rate limiters will work identically - the abstraction through `Rails.cache` means zero code changes required.
+
+---
+
+## Data Model
+
+### Core Models
+
+```mermaid
+erDiagram
+    TRANSACTION {
+        int transaction_id PK
+        int merchant_id
+        int user_id
+        string encrypted_card_number
+        datetime transaction_date
+        decimal transaction_amount
+        int device_id
+        int recommendation
+        int risk_score
+        string denial_reason
+    }
+
+    CHARGEBACK {
+        int id PK
+        int user_id
+        int transaction_id
+        datetime reported_at
+    }
+
+    MERCHANT_RISK_PROFILE {
+        int id PK
+        int merchant_id UK
+        int total_transactions
+        int fraud_count
+        decimal fraud_rate
+        int risk_level
+    }
+
+    USER_PROFILE {
+        int id PK
+        int user_id UK
+        datetime created_at
+        int total_transactions
+    }
+
+    TRANSACTION ||--o{ CHARGEBACK : has
+    MERCHANT_RISK_PROFILE ||--o{ TRANSACTION : processes
+    USER_PROFILE ||--o{ TRANSACTION : makes
+```
+
+### Key Design Decisions
+
+**1. Card Number Encryption**
+- Uses `attr_encrypted` gem with AES-256-GCM
+- Environment variable: `ENCRYPTION_KEY` (32 bytes hex)
+- Ensures PCI DSS compliance for sensitive data
+
+**2. Enums for Status Fields**
+```ruby
+enum :recommendation, { approved: 0, denied: 1, manual_review: 2 }
+enum :risk_level, { low: 0, medium: 1, high: 2 }
+```
+
+**3. Database Indexes**
+```ruby
+add_index :transactions, :transaction_id, unique: true
+add_index :transactions, :user_id
+add_index :transactions, :merchant_id
+add_index :transactions, :transaction_date
+add_index :chargebacks, :user_id
+add_index :chargebacks, :transaction_id
+```
+
+---
+
+## Installation and Setup
+
+### Prerequisites
+
+- Ruby 3.4.7
+- Rails 8.0.1
+- SQLite3 (development/test) or PostgreSQL (production)
+- Bundler
+
+### Installation Steps
+
+1. **Clone the repository**
+```bash
+git clone <repository-url>
+cd anti-fraud-case
+```
+
+2. **Install dependencies**
+```bash
+bundle install
+```
+
+3. **Configure encryption key**
+```bash
+# Generate a new encryption key
+openssl rand -hex 32
+
+# Copy .env.example to .env
+cp .env.example .env
+
+# Edit .env and add your encryption key
+ENCRYPTION_KEY=your_generated_key_here
+```
+
+4. **Setup database**
+```bash
+# Create database
+bin/rails db:create
+
+# Run migrations
+bin/rails db:migrate
+
+# (Optional) Seed with sample data
+bin/rails db:seed
+```
+
+5. **Import CSV data**
+```bash
+# Place your transactional-sample.csv in the project root
+bin/rails import:transactions
+```
+
+6. **Start the server**
+```bash
+bin/rails server
+```
+
+The API will be available at `http://localhost:3000`
+
+---
+
+## Running Tests
+
+### Full Test Suite
+
+```bash
+# Run all 129 tests
+bundle exec rspec
+
+# Run with documentation format
+bundle exec rspec --format documentation
+
+# Run specific test file
+bundle exec rspec spec/services/fraud_detection_service_spec.rb
+
+# Run specific test line
+bundle exec rspec spec/services/fraud_detection_service_spec.rb:45
+```
+
+### Test Coverage
+
+**Total Tests:** 129 examples, 0 failures
+
+**Coverage breakdown:**
+- **Model specs:** 32 tests
+  - Validations (uniqueness, presence, numericality)
+  - Enums (recommendation, risk_level)
+  - Scopes (by_user, by_merchant, recent, high/medium/low)
+  - Business logic (fraud rate calculations, account age)
+  - Card number encryption
+
+- **Service specs:** 15 tests
+  - Fraud detection scenarios (all risk combinations)
+  - Chargeback registration
+
+- **Query object specs:** 18 tests
+  - Merchant risk queries with caching
+  - User profile queries with caching
+  - Chargeback history queries
+
+- **Rate limiter specs:** 18 tests
+  - Transaction velocity limiting
+  - Amount threshold limiting
+  - Cache expiration and cleanup
+  - Thread safety (locking mechanisms)
+
+- **Integration/Request specs:** 46 tests
+  - Transaction analysis API endpoints
+  - Chargeback registration API endpoints
+  - Error handling and validation
+  - Authentication and authorization
+
+### Code Quality
+
+```bash
+# Run rubocop for code style
+bundle exec rubocop
+
+# Auto-fix rubocop issues
+bundle exec rubocop -a
+```
+
+---
+
+## API Documentation
+
+### Base URL
+```
+http://localhost:3000/api/v1
+```
+
+### Endpoints
+
+#### 1. Analyze Transaction
+
+**POST** `/api/v1/transactions/analyze`
+
+Analyzes a transaction for fraud and returns a recommendation.
+
+**Request Body:**
+```json
+{
+  "transaction_id": 12345,
+  "merchant_id": 67890,
+  "user_id": 11111,
+  "card_number": "1234567890123456",
+  "transaction_date": "2024-01-15T14:30:00Z",
+  "transaction_amount": 150.50,
+  "device_id": 98765
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "transaction_id": 12345,
+  "recommendation": "approved",
+  "risk_score": 35,
+  "denial_reason": null
+}
+```
+
+**Response (422 Unprocessable Entity):**
+```json
+{
+  "errors": {
+    "transaction_id": ["has already been taken"],
+    "card_number": ["can't be blank"]
+  }
+}
+```
+
+**Possible recommendations:**
+- `approved` - Low risk (score 0-49)
+- `manual_review` - Medium risk (score 50-69)
+- `denied` - High risk (score 70+)
+
+---
+
+#### 2. Register Chargeback
+
+**POST** `/api/v1/chargebacks`
+
+Registers a chargeback and updates fraud statistics.
+
+**Request Body:**
+```json
+{
+  "user_id": 11111,
+  "transaction_id": 12345
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "user_id": 11111,
+  "transaction_id": 12345,
+  "reported_at": "2024-01-16T10:00:00Z"
+}
+```
+
+**Side effects:**
+- Updates merchant fraud statistics
+- Updates user chargeback history
+- Increments merchant fraud count and rate
+
+---
+
+## Performance Considerations
+
+### Caching Strategy
+
+All query objects implement 5-minute caching to reduce database load:
+
+```ruby
+# High-risk merchants cached for fast lookup
+Rails.cache.fetch("high_risk_merchants", expires_in: 5.minutes) do
+  MerchantRiskProfile.high.pluck(:merchant_id)
+end
+
+# User chargeback status cached
+Rails.cache.fetch("user:#{user_id}:has_chargebacks", expires_in: 5.minutes) do
+  Chargeback.by_user(user_id).exists?
+end
+```
+
+### Rate Limiter Performance
+
+- **Velocity Limiter:** O(1) atomic increment
+- **Amount Limiter:** O(n) where n = transactions in 10-minute window (typically < 10)
+- **Merchant Risk Query:** O(1) with caching
+- **User Profile Query:** O(1) with caching
+
+**Expected latency:**
+- Transaction analysis: 5-15ms (cached)
+- Transaction analysis: 20-50ms (uncached)
+
+---
