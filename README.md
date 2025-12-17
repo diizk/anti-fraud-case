@@ -1156,6 +1156,441 @@ Registers a chargeback and updates fraud statistics.
 
 ---
 
+## Manual Testing Guide
+
+This section provides step-by-step instructions for manually testing the API using cURL commands.
+
+### Prerequisites for Manual Testing
+
+1. Ensure the server is running:
+```bash
+bin/rails server
+```
+
+2. Import the CSV data to have realistic test data:
+```bash
+bin/rails import:transactions
+```
+
+### Test Scenario 1: Low-Risk Transaction (APPROVED)
+
+This tests a clean transaction with no risk factors.
+
+**Request:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999001,
+    "merchant_id": 50000,
+    "user_id": 99999,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T10:30:00Z",
+    "transaction_amount": 150.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "transaction_id": 999001,
+  "recommendation": "approved",
+  "risk_score": 0,
+  "denial_reason": null
+}
+```
+
+**Explanation:** Clean transaction with no previous history, reasonable amount, new merchant.
+
+---
+
+### Test Scenario 2: Velocity Limiting (DENIED)
+
+This tests the transaction velocity limiter by making rapid transactions.
+
+**Request 1:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999002,
+    "merchant_id": 50000,
+    "user_id": 88888,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T10:30:00Z",
+    "transaction_amount": 100.00,
+    "device_id": 123456
+  }'
+```
+
+**Request 2 (immediately after):**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999003,
+    "merchant_id": 50001,
+    "user_id": 88888,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T10:31:00Z",
+    "transaction_amount": 100.00,
+    "device_id": 123456
+  }'
+```
+
+**Request 3 (immediately after):**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999004,
+    "merchant_id": 50002,
+    "user_id": 88888,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T10:32:00Z",
+    "transaction_amount": 100.00,
+    "device_id": 123456
+  }'
+```
+
+**Request 4 (this should be DENIED):**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999005,
+    "merchant_id": 50003,
+    "user_id": 88888,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T10:33:00Z",
+    "transaction_amount": 100.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response for Request 4:**
+```json
+{
+  "transaction_id": 999005,
+  "recommendation": "denied",
+  "risk_score": 30,
+  "denial_reason": "High transaction velocity"
+}
+```
+
+**Explanation:** After 3 transactions in 10 minutes, the 4th exceeds the velocity limit (risk_score: +30).
+
+---
+
+### Test Scenario 3: Amount Threshold Limiter (DENIED)
+
+This tests the cumulative amount limiter.
+
+**Request 1:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999006,
+    "merchant_id": 50000,
+    "user_id": 77777,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T11:00:00Z",
+    "transaction_amount": 800.00,
+    "device_id": 123456
+  }'
+```
+
+**Request 2:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999007,
+    "merchant_id": 50000,
+    "user_id": 77777,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T11:02:00Z",
+    "transaction_amount": 800.00,
+    "device_id": 123456
+  }'
+```
+
+**Request 3:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999008,
+    "merchant_id": 50000,
+    "user_id": 77777,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T11:04:00Z",
+    "transaction_amount": 500.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response for Request 3:**
+```json
+{
+  "transaction_id": 999008,
+  "recommendation": "denied",
+  "risk_score": 55,
+  "denial_reason": "High transaction velocity, Cumulative amount threshold exceeded"
+}
+```
+
+**Explanation:** Total cumulative amount is $2100 ($800 + $800 + $500), exceeding the $2000 threshold.
+
+---
+
+### Test Scenario 4: High-Risk Merchant (DENIED)
+
+First, create a high-risk merchant by registering chargebacks.
+
+**Step 1: Create transactions for merchant 1308 (known high-risk from analysis):**
+```bash
+# This merchant already exists in the imported CSV data with 100% fraud rate
+# Let's test with it directly
+
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999009,
+    "merchant_id": 1308,
+    "user_id": 66666,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T12:00:00Z",
+    "transaction_amount": 250.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "transaction_id": 999009,
+  "recommendation": "denied",
+  "risk_score": 40,
+  "denial_reason": "High-risk merchant"
+}
+```
+
+**Explanation:** Merchant 1308 has a 100% fraud rate from historical data, triggering high-risk merchant flag (+40 points).
+
+---
+
+### Test Scenario 5: User with Chargeback History (MANUAL_REVIEW or DENIED)
+
+**Step 1: Register a chargeback for a user:**
+```bash
+curl -X POST http://localhost:3000/api/v1/chargebacks \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": 55555,
+    "transaction_id": 1
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "user_id": 55555,
+  "transaction_id": 1,
+  "reported_at": "2024-12-17T12:30:00Z"
+}
+```
+
+**Step 2: Try a new transaction with this user:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999010,
+    "merchant_id": 50000,
+    "user_id": 55555,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T12:35:00Z",
+    "transaction_amount": 300.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "transaction_id": 999010,
+  "recommendation": "manual_review",
+  "risk_score": 20,
+  "denial_reason": null
+}
+```
+
+**Explanation:** User has previous chargebacks (+20 points), triggering manual review.
+
+---
+
+### Test Scenario 6: Multiple Risk Factors (DENIED)
+
+This combines velocity + amount + high-risk merchant.
+
+**Using user 88888 from Scenario 2 (already has velocity issue):**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999011,
+    "merchant_id": 1308,
+    "user_id": 88888,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T13:00:00Z",
+    "transaction_amount": 1500.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response:**
+```json
+{
+  "transaction_id": 999011,
+  "recommendation": "denied",
+  "risk_score": 95,
+  "denial_reason": "High transaction velocity, Cumulative amount threshold exceeded, High-risk merchant"
+}
+```
+
+**Explanation:**
+- Velocity exceeded: +30 points
+- Amount threshold exceeded: +25 points
+- High-risk merchant: +40 points
+- Total: 95 points (DENIED)
+
+---
+
+### Test Scenario 7: Validation Errors
+
+**Missing required fields:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999012,
+    "merchant_id": 50000
+  }'
+```
+
+**Expected Response (422 Unprocessable Entity):**
+```json
+{
+  "errors": {
+    "user_id": ["can't be blank", "is not a number"],
+    "card_number": ["can't be blank"],
+    "transaction_date": ["can't be blank"],
+    "transaction_amount": ["can't be blank", "is not a number"],
+    "device_id": ["can't be blank", "is not a number"]
+  }
+}
+```
+
+**Duplicate transaction_id:**
+```bash
+curl -X POST http://localhost:3000/api/v1/transactions/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "transaction_id": 999001,
+    "merchant_id": 50000,
+    "user_id": 99999,
+    "card_number": "4532123456789012",
+    "transaction_date": "2024-12-17T14:00:00Z",
+    "transaction_amount": 100.00,
+    "device_id": 123456
+  }'
+```
+
+**Expected Response (422 Unprocessable Entity):**
+```json
+{
+  "errors": {
+    "transaction_id": ["has already been taken"]
+  }
+}
+```
+
+---
+
+### Test Scenario 8: Viewing Transaction Details
+
+After creating transactions, you can query them in the Rails console:
+
+```bash
+bin/rails console
+```
+
+```ruby
+# View all transactions for a specific user
+Transaction.where(user_id: 88888).order(transaction_date: :desc)
+
+# Check merchant risk profile
+merchant = MerchantRiskProfile.find_by(merchant_id: 1308)
+merchant.fraud_rate  # Should be around 100%
+
+# Check user chargebacks
+Chargeback.where(user_id: 55555)
+
+# Check cache (for debugging)
+Rails.cache.read("velocity:user:88888")
+Rails.cache.read("high_risk_merchants")
+```
+
+---
+
+### Understanding Risk Scores
+
+| Risk Score | Recommendation | Meaning |
+|------------|---------------|---------|
+| 0-49 | `approved` | Low risk - transaction allowed |
+| 50-69 | `manual_review` | Medium risk - requires human review |
+| 70+ | `denied` | High risk - transaction blocked |
+
+**Risk Score Components:**
+- Transaction Velocity: +30 points (>3 transactions in 10 min)
+- Amount Threshold: +25 points (>$2000 cumulative in 10 min)
+- High-Risk Merchant: +40 points (fraud rate ≥30%)
+- User Chargebacks: +20 points (has previous chargebacks)
+- New User Account: +15 points (account <7 days old)
+
+**Maximum possible score:** 130 points
+
+---
+
+### Resetting Test Data
+
+To reset the cache between tests:
+
+```bash
+bin/rails console
+```
+
+```ruby
+# Clear all cache
+Rails.cache.clear
+
+# Or clear specific user cache
+Rails.cache.delete("velocity:user:88888")
+Rails.cache.delete("amount:user:88888")
+```
+
+To reset the database:
+
+```bash
+bin/rails db:reset
+bin/rails import:transactions
+```
+
+---
+
 ## Performance Considerations
 
 ### Caching Strategy
