@@ -77,6 +77,6 @@ group :test do
   gem "selenium-webdriver"
 
   # Testing helpers
-  gem "shoulda-matchers", "~> 6.0"
+  gem "shoulda-matchers", "~> 7.0"
   gem "timecop"
 end
